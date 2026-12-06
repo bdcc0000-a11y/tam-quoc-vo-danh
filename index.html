@@ -351,7 +351,13 @@ function soldGrantRoll(ctx){const ch=ctx==='elite'?.75:.5;if(Math.random()>ch)re
 /* v49: mat linh thi tro ve loai dao quan goc (loai co cua tuong); chu cong giu 'gen' */
 function revertTroop(u){if(!u||u.empty)return;if(u.t==='gen'){u.troop=null;return}const h=u.nm?HEROES0.find(x=>x.n===u.nm):null,bt=h?h.t:u.t;if(u.t!==bt){const hm=u.nm?1.8*heroHpM(u.nm):1,ratio=u.max>0?u.hp/u.max:0,alive=u.hp>0;u.t=bt;u.troop=bt;u.max=Math.round(T[bt].hp*hm);if(u.eqHp)u.max+=u.eqHp;u.hp=alive?Math.max(1,Math.round(u.max*ratio)):0;u.dhp=u.hp}else u.troop=bt}
 function changeSoldier(u,ti){if(!u||u.bench||ti<0||ti>20)return false;const cur=u.sold!=null&&u.sold>=0?u.sold:-1;if(ti===cur)return false;if((SOLD_INV[ti]||0)<=0){toast('Kho chưa có '+SOLD_TYPE[ti].n+'! Farm quái hoặc vào Thành → Chiêu mộ để mua.','📦');return false}SOLD_INV[ti]--;if(cur>=0)SOLD_INV[cur]++;u.sold=ti;const st=SOLD_TYPE[ti];u.troop=st.troop;if(u.t!=='gen'&&u.t!==st.troop){const hm=u.nm?1.8*heroHpM(u.nm):1,ratio=u.max>0?u.hp/u.max:1;u.t=st.troop;u.max=Math.round(T[st.troop].hp*hm);if(u.eqHp)u.max+=u.eqHp;u.hp=u.hp>0?Math.max(1,Math.round(u.max*ratio)):0;u.dhp=u.hp}sfx('click');toast((u.nm||T[u.t].n)+' đã gán lính '+st.n+'!',st.ic);saveGame();return true}
-function soldDetailHTML(u,fromBattle){const cur=u.sold!=null&&u.sold>=0?u.sold:-1;const btns=SOLD_BR.map((b,bi)=>{const row=[0,1,2].map(lv=>{const ti=bi*3+lv,st=SOLD_TYPE[ti],cnt=SOLD_INV[ti]||0,can=!fromBattle&&!u.bench&&cur!==ti&&cnt>0;return `<button class="alt" data-sold="${ti}" ${(fromBattle||u.bench||cur===ti||!can)?'disabled':''} style="flex:1;min-width:0;padding:4px 3px;font-size:11px;line-height:1.35;${cur===ti?'border-color:var(--gold);background:#4a3d1e;color:#ffe9a0':(!can?'opacity:.45':'')}" title="${cur===ti?'Đang gán: '+st.d:can?'Bấm để gán '+st.n+' ('+st.d+', trả lính cũ về kho)':'Kho chưa có '+st.n+' — farm quái hoặc mua trong thành'}">${st.ic} ${st.n} ×${cnt}<br><small style="color:var(--mut);font-size:10px">${st.s}</small></button>`}).join('');return `<div style="font-size:12px;color:var(--mut);margin:6px 0 2px"><b>${b.ic} ${b.n}</b> — ${b.role}</div><div style="display:flex;gap:4px">${row}</div>`}).join('');const curTxt=cur>=0?`<b style="color:#9fd08a">${SOLD_TYPE[cur].ic} ${SOLD_TYPE[cur].n}</b> — ${SOLD_TYPE[cur].d}`:'<span style="color:var(--mut)">Chưa gán lính — bấm 1 ô dưới để gán.</span>';return `<div style="background:rgba(0,0,0,.22);padding:7px 9px;border-radius:6px;border:1px solid var(--line);margin-bottom:8px"><div style="font-size:13px;margin-bottom:5px"><b>🪖 Lính đi kèm</b> — ${curTxt}</div>${btns}<small style="color:var(--mut)">Bấm để gán (lính cũ trả về kho). Hết máu trong trận mất 1 lính đang gán.</small></div>`}
+let _hdTab='stats',_hdBr=0,_hdKey='';
+function soldDetailHTML(u,fromBattle){const cur=u.sold!=null&&u.sold>=0?u.sold:-1;
+ const tabs=SOLD_BR.map((b,bi)=>`<button class="alt" data-hbr="${bi}" style="flex:0 0 auto;min-width:54px;padding:6px 4px;font-size:12px;line-height:1.2;${bi===_hdBr?'border-color:var(--gold);background:#4a3d1e;color:#ffe9a0':''}">${b.ic}<br>${b.n.replace(' Binh','')}</button>`).join('');
+ const b=SOLD_BR[_hdBr];
+ const row=[0,1,2].map(lv=>{const ti=_hdBr*3+lv,st=SOLD_TYPE[ti],cnt=SOLD_INV[ti]||0,can=!fromBattle&&!u.bench&&cur!==ti&&cnt>0;return `<button class="alt" data-sold="${ti}" ${(fromBattle||u.bench||cur===ti||!can)?'disabled':''} style="flex:1;min-width:0;padding:6px 3px;font-size:12px;line-height:1.35;${cur===ti?'border-color:var(--gold);background:#4a3d1e;color:#ffe9a0':(!can?'opacity:.45':'')}" title="${cur===ti?'Đang gán: '+st.d:can?'Bấm để gán '+st.n+' ('+st.d+', trả lính cũ về kho)':'Kho chưa có '+st.n+' — farm quái hoặc mua trong thành'}">${st.ic} ${st.n} ×${cnt}<br><small style="color:var(--mut);font-size:10px">${st.s}</small></button>`}).join('');
+ const curTxt=cur>=0?`<b style="color:#9fd08a">${SOLD_TYPE[cur].ic} ${SOLD_TYPE[cur].n}</b> — ${SOLD_TYPE[cur].d}`:'<span style="color:var(--mut)">Chưa gán lính — bấm 1 ô dưới để gán.</span>';
+ return `<div style="background:rgba(0,0,0,.22);padding:7px 9px;border-radius:6px;border:1px solid var(--line);margin-bottom:8px"><div style="font-size:13px;margin-bottom:5px"><b>🪖 Lính đi kèm</b> — ${curTxt}</div><div style="font-size:12px;color:var(--mut);margin-bottom:4px"><b>${b.ic} ${b.n}</b> — ${b.role}</div><div style="display:flex;gap:4px;overflow-x:auto;padding-bottom:2px">${tabs}</div><div style="display:flex;gap:4px;margin-top:6px">${row}</div><small style="color:var(--mut)">Bấm để gán (lính cũ trả về kho). Hết máu trong trận mất 1 lính đang gán.</small></div>`}
 function soldAttrition(fallen){if(!fallen||!fallen.length)return'';const lost=[];fallen.forEach(i=>{const u=P[i];if(u&&!u.empty&&u.sold!=null&&u.sold>=0){lost.push((u.nm||T[u.t].n)+' −1 '+SOLD_TYPE[u.sold].n);u.sold=-1;revertTroop(u)}});return lost.length?'🪖 Đạo quân hết máu, mất lính: '+lost.join(', ')+'.':''}
 function defeatCapCtx(){if(CAVE)return{applies:false};const inCity=!!CITY,isPass=!!(cur&&cur.pass),isCap=!!(cur&&cur.capBoss),siege=inCity||isPass||isCap,enemyField=!!(cur&&cur.f&&cur.f!=='Z'&&cur.f!=='P'),heroLed=!!(cur&&(cur.hero||cur.boss));if(!siege&&!enemyField&&!heroLed)return{applies:false};let city=null;if(inCity)city=CITY.name;else if(isPass)city=cur.pass;else if(isCap)city=cur.capBoss;else{const ec=CITIES.filter(c=>c.owner===cur.f);city=ec.length?ec.slice().sort((a,b)=>Math.abs(a.x-me.x)+Math.abs(a.y-me.y)-Math.abs(b.x-me.x)-Math.abs(b.y-me.y))[0].name:null}return{applies:true,city,faction:(cur&&cur.f)||'E'}}
 function defeatCapture(ctx){if(!ctx||!ctx.applies)return'';const cap=[],fle=[],ret=[];P.filter(u=>!u.empty&&u.nm&&!isL(u)&&!LORDS.includes(u.nm)).forEach(u=>{const r=Math.random();if(r<.15){const nm=u.nm;['w','a','h'].forEach(sx=>{const it=u.eq?eqItem(u.eq[sx]):null;if(it)it.worn=null});u.eq={w:null,a:null,h:null};u.eqHp=0;u.sold=-1;if(owned.includes(nm))owned.splice(owned.indexOf(nm),1);CAPTURED[nm]={city:ctx.city,faction:ctx.faction};const hc=ctx.city?CITIES.find(c=>c.name===ctx.city):null,sp=hc?near(hc.x+1,hc.y+1):near(me.x+3,me.y+2);armies.push({x:sp.x,y:sp.y,f:hc?hc.owner:ctx.faction,hero:nm});u.empty=true;u.nm=null;u.hp=0;cap.push(nm)}else if(r<.40){const nm=u.nm,h=HEROES0.find(x=>x.n===nm);['w','a','h'].forEach(sx=>{const it=u.eq?eqItem(u.eq[sx]):null;if(it)it.worn=null});u.eq={w:null,a:null,h:null};u.eqHp=0;u.sold=-1;if(owned.includes(nm))owned.splice(owned.indexOf(nm),1);if(h){const sp=near(me.x+3,me.y+2);heroes.push({...h,x:sp.x,y:sp.y,born:turn})}u.empty=true;u.nm=null;u.hp=0;fle.push(nm)}else ret.push(u.nm)});let t='';if(cap.length)t+='⛓️ Tướng bị bắt: '+cap.map(n=>n+(ctx.city?' (đang ở '+ctx.city+')':'')).join(', ')+'. Đánh bại đạo quân của họ hoặc chiếm '+(ctx.city||'thành địch')+' để cứu về. ';if(fle.length)t+='💨 Tướng bỏ chạy: '+fle.join(', ')+' (thành tướng tự do, thu phục lại được). ';if(ret.length)t+='✅ Về cùng đội: '+ret.join(', ')+'.';return t}
@@ -359,12 +365,16 @@ function releaseCaptured(city){const names=Object.keys(CAPTURED).filter(n=>CAPTU
 
 function showHeroDetail(u,fromBattle){
  if(!u||u.empty)return;
+ const _hk=(u.nm||('t'+u.t))+'|'+(u.bench?'b':'')+'|'+(fromBattle?'f':'');
+ if(_hk!==_hdKey){_hdKey=_hk;_hdTab='stats';_hdBr=(u.sold!=null&&u.sold>=0)?SOLD_TYPE[u.sold].br:0}
  const st=heroStats(u),sc=skScaleInfo(u),k=hsk(u);
  const atkEst=Math.round((T[u.t].atk*(u.am||1)+eqBonus(u).atkF)*(isL(u)?1+fame/150:1)*(1+Math.max(0,(st.wu-60)*.005))*pm.atk*pk().a*(bond(u)?1.15:1)*(1+eqBonus(u).atkP+soldBonus(u).atkP));
  const bar=(ic,lb,val,col,note)=>`<div style="display:flex;align-items:center;gap:6px;margin:3px 0;font-size:12px"><span style="width:94px">${ic} ${lb}</span><div style="flex:1;height:8px;background:#111;border:1px solid #444;border-radius:3px;overflow:hidden"><div style="height:100%;width:${val}%;background:${col}"></div></div><b style="width:24px;text-align:right">${val}</b><small style="color:var(--mut);width:115px">${note}</small></div>`;
  const skName=isL(u)?(SKM.act>0&&pcls&&SKA[pcls]?SKA[pcls].n+' (Lv'+SKM.act+')':'Xung phong / Mưa tên'):(k?k.n:'Đánh thường');
  $('dt').textContent=(u.nm||T[u.t].n)+' — Chi tiết đạo quân';
  $('db').innerHTML=`<div style="display:flex;gap:10px;align-items:center;margin-bottom:8px">${u.nm?heroAvatarHTML(u.nm,64):''}<div><b>${u.nm||('Đội trưởng '+T[u.t].n)}</b> · Lính đi kèm: <b style="color:var(--gold)">${u.sold!=null&&u.sold>=0?SOLD_TYPE[u.sold].ic+' '+SOLD_TYPE[u.sold].n:'chưa gán'}</b><br><small>HP: ${u.hp}/${u.max} · Công ước tính: <b>${atkEst}</b>${bond(u)?' · 🤝 Kết nghĩa (+15%)':''}</small></div></div>`
+  +'<div style="display:flex;gap:4px;margin-bottom:8px">'+['stats','eq','sold'].map(t=>{const m={stats:['📊','Chỉ số'],eq:['⚔️','Trang bị'],sold:['🪖','Lính']}[t];return `<button class="alt" data-htab="${t}" style="flex:1;padding:7px 2px;font-size:13px;${_hdTab===t?'border-color:var(--gold);background:#4a3d1e;color:#ffe9a0':''}">${m[0]} ${m[1]}</button>`}).join('')+'</div>'
+  +'<div data-hpane="stats" style="display:'+(_hdTab==='stats'?'block':'none')+'">'
   +(()=>{const _sk=isL(u)?(SKM.act>0&&pcls&&SKA[pcls]?{n:SKA[pcls].n,d:SKA[pcls].d,cd:SKA[pcls].cd}:null):(k?{n:k.n,d:HSKD[u.nm]||'',cd:k.cd}:null);const _nm=_sk?_sk.n:skName;const _d=_sk?_sk.d:(isL(u)?'Chủ công chưa học kỹ năng chủ động — mở ô Chủ động trong cây kỹ năng để học.':'Đánh thường.');return '<div style="background:linear-gradient(180deg,#4a3510,#241a06);border:2px solid var(--gold);border-radius:8px;padding:8px 10px;margin-bottom:8px"><div style="font-size:11px;letter-spacing:1px;color:#e2b84c;font-weight:700">⚡ TUYỆT KỸ — SKILL CHÍNH</div><div style="font-size:17px;font-weight:700;color:#ffe9a0;line-height:1.3">'+_nm+'</div><div style="font-size:13px;color:#f3e9cc;line-height:1.5;margin-top:2px">'+_d+'</div><div style="font-size:12px;color:#ffd43b;margin-top:4px">Scale theo '+sc.ic+' '+sc.nm+' '+sc.v+' (<b>+'+sc.pct+'%</b>)'+(_sk?' · Hồi chiêu '+_sk.cd+' lượt · Tốn 45🔥 Sĩ khí':'')+'</div></div>'})()
   +(()=>{const _p=passiveOf(u);return _p?'<div style="font-size:13px;color:#9fd08a;margin-bottom:6px">🌀 <b>Bị động: '+_p.n+'</b> — '+_p.d+'</div>':''})()
   +'<div style="background:rgba(0,0,0,.22);padding:7px 9px;border-radius:6px;border:1px solid var(--line);margin-bottom:8px">'
@@ -374,8 +384,11 @@ function showHeroDetail(u,fromBattle){
   +bar('🏛️','Chính trị',st.pol,'#e6be58','+'+Math.max(0,Math.floor((st.pol-60)/10))+' lương/lượt')
   +bar('✨','Mị lực',st.cha,'#c77dff','tăng tích 🔥 Sĩ khí')
   +'</div>'
+  +'</div><div data-hpane="eq" style="display:'+(_hdTab==='eq'?'block':'none')+'">'
   +eqDetailHTML(u,fromBattle)
+  +'</div><div data-hpane="sold" style="display:'+(_hdTab==='sold'?'block':'none')+'">'
   +soldDetailHTML(u,fromBattle)
+  +'</div>'
 ;
  const bt=$('dbtn');bt.innerHTML='';
  if(u.bench){/* v40: tuong du bi — chi doi qua nut rieng, khong thay theo o */
@@ -390,7 +403,7 @@ function showHeroDetail(u,fromBattle){
  const back=document.createElement('button');back.className='alt';back.textContent=fromBattle?'Xong':'Quay lại Quân ta';
  back.onclick=()=>{$('db').onclick=null;if(fromBattle){$('dlg').style.display='none';_dlgNext();ui()}else showMe()};
  bt.appendChild(back);
- $('db').onclick=e=>{const q=e.target&&e.target.closest?e.target.closest('[data-eqslot]'):null;if(q&&!fromBattle&&!u.bench){showEqPick(u,q.getAttribute('data-eqslot'),fromBattle);return}const sd2=e.target&&e.target.closest?e.target.closest('[data-sold]'):null;if(sd2){if(!sd2.disabled&&changeSoldier(u,+sd2.getAttribute('data-sold')))showHeroDetail(u,fromBattle);return}};
+ $('db').onclick=e=>{const tb=e.target&&e.target.closest?e.target.closest('[data-htab]'):null;if(tb){_hdTab=tb.getAttribute('data-htab');sfx('click');showHeroDetail(u,fromBattle);return}const hb=e.target&&e.target.closest?e.target.closest('[data-hbr]'):null;if(hb){_hdBr=+hb.getAttribute('data-hbr');sfx('click');showHeroDetail(u,fromBattle);return}const q=e.target&&e.target.closest?e.target.closest('[data-eqslot]'):null;if(q&&!fromBattle&&!u.bench){showEqPick(u,q.getAttribute('data-eqslot'),fromBattle);return}const sd2=e.target&&e.target.closest?e.target.closest('[data-sold]'):null;if(sd2){if(!sd2.disabled&&changeSoldier(u,+sd2.getAttribute('data-sold')))showHeroDetail(u,fromBattle);return}};
  $('dlg').style.display='flex';
 }
 const mk=(t,team,i)=>({t,troop:t==='gen'?'spear':t,team,i,hp:T[t].hp,max:T[t].hp,at:-1e4,atW:360,fx:-1e4,sold:-1});
@@ -1773,7 +1786,9 @@ function choiceEvt(){if($('dlg').style.display==='flex')return;const e=rnd(CE);s
 
 const hsh=(x,y)=>{const h=Math.sin(x*127.1+y*311.7)*43758.5453;return h-Math.floor(h)};
 const vn=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),a=x-i,b=y-j,u=a*a*(3-2*a),v=b*b*(3-2*b);return(hsh(i,j)*(1-u)+hsh(i+1,j)*u)*(1-v)+(hsh(i,j+1)*(1-u)+hsh(i+1,j+1)*u)*v};
-const cityAt=(x,y)=>CITIES.find(c=>c.x===x&&c.y===y);
+/* v50: thành 2x2 — mốc neo (c.x,c.y) là ô góc trên-trái, thành chiếm 4 ô */
+const cityTiles=c=>[[c.x,c.y],[c.x+1,c.y],[c.x,c.y+1],[c.x+1,c.y+1]];
+const cityAt=(x,y)=>CITIES.find(c=>x>=c.x&&x<=c.x+1&&y>=c.y&&y<=c.y+1);
 let VW=20,VH=10,panX=0,panY=0;
 function resetPan(){panX=0;panY=0}
 function fitMap(){const mob=window.innerWidth<=640;const nw=mob?10:20,nh=10;if(VW!==nw||VH!==nh||mc.width!==nw*48||mc.height!==nh*48){VW=nw;VH=nh;mc.width=VW*48;mc.height=VH*48}}
@@ -1805,7 +1820,7 @@ function genWorld(){const R=[];for(let y=0;y<MH;y++){const r=[];for(let x=0;x<MW
  for(let x=123;x<MW;x++){setT(x,60,'~')}
  for(let y=60;y<MH;y++){setT(121,y,'^');if(y>60)setT(120,y,'^')}
  setT(122,59,'=');setT(122,61,'=');for(let x=122;x<=132;x++)setT(x,61,'=');for(let y=61;y<=64;y++)setT(132,y,'=');
- CITIES.forEach(c=>R[c.y][c.x]=c.theme==='pass'?'G':'C');return R.map(r=>r.join(''))}
+ CITIES.forEach(c=>{const ch=c.theme==='pass'?'G':'C';[[0,0],[1,0],[0,1],[1,1]].forEach(d=>{R[c.y+d[1]][c.x+d[0]]=ch})});return R.map(r=>r.join(''))}
 function near(x,y){for(let d=0;d<12;d++)for(let a=-d;a<=d;a++)for(let b=-d;b<=d;b++){const nx=x+a,ny=y+b,t=MAP[ny]&&MAP[ny][nx];if(!blocked(nx,ny)&&t!=='C'&&t!=='G'&&t!=='+')return{x:nx,y:ny}}return{x,y}}
 function enterCity(c){
  if(c.theme==='pass'){startBattle({x:c.x,y:c.y,f:c.owner,pass:c.name,boss:1});return}
@@ -1823,7 +1838,7 @@ mc.addEventListener('pointermove',e=>{if(!_drag||mode!=='map')return;const dx=e.
 mc.addEventListener('pointerup',()=>{_drag=null});
 mc.addEventListener('pointercancel',()=>{_drag=null});
 const blocked=(x,y)=>{const t=MAP[y]&&MAP[y][x];return !t||t==='~'||t==='^'||t==='#'};
-const passLock=(x,y)=>!CITY&&MAP[y]&&MAP[y][x]==='G'&&CITIES.some(c=>c.x===x&&c.y===y&&c.owner!=='P');
+const passLock=(x,y)=>!CITY&&MAP[y]&&MAP[y][x]==='G'&&CITIES.some(c=>c.theme==='pass'&&c.owner!=='P'&&x>=c.x&&x<=c.x+1&&y>=c.y&&y<=c.y+1);
 function calc(){reach={};reach[me.x+','+me.y]=0;const q=[[me.x,me.y,0]];
  while(q.length){q.sort((a,b)=>a[2]-b[2]);const[x,y,c]=q.shift();
   for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy;if(blocked(nx,ny))continue;const nc=c+(MAP[ny][nx]==='T'?2:1);if(nc>me.left)continue;const k=nx+','+ny;if(reach[k]===undefined||nc<reach[k]){reach[k]=nc;if(!passLock(nx,ny))q.push([nx,ny,nc])}}}}
@@ -1887,7 +1902,7 @@ $('end').onclick=()=>{if(mode!=='map'||_walk)return;resetPan();sfx('click');if(w
      o.sort((p,q)=>Math.abs(p[0]-tc.x)+Math.abs(p[1]-tc.y)-Math.abs(q[0]-tc.x)-Math.abs(q[1]-tc.y));
      if(o.length){a.x=o[0][0];a.y=o[0][1]}
      if(a.x===me.x&&a.y===me.y){hitEn=a;break}
-     if(a.x===tc.x&&a.y===tc.y){const wl=cityUp(tc).wall;
+     if(a.x>=tc.x&&a.x<=tc.x+1&&a.y>=tc.y&&a.y<=tc.y+1){const wl=cityUp(tc).wall;
       if(wl>0){armies=armies.filter(z=>z!==a);if(CAVE)CAVE.bandits=armies;raidMsg+='🧱 Tường thành '+tc.name+' (Lv'+wl+') đã đẩy lùi và tiêu diệt quân tập kích! ';break}
       else if(CITIES.filter(c=>c.owner==='P').length>1){tc.owner=a.f;tc.arm=null;markMinimapDirty();armies=armies.filter(z=>z!==a);if(CAVE)CAVE.bandits=armies;raidMsg+='🚨 '+tc.name+' không có tường thành bảo vệ nên đã bị phe '+(FN[a.f]||'cát cứ')+' chiếm lại! ';break}
       else{armies=armies.filter(z=>z!==a);if(CAVE)CAVE.bandits=armies;raidMsg+='🛡️ Dân quân '+tc.name+' tử thủ đẩy lùi quân địch! ';break}}}
@@ -1929,7 +1944,7 @@ function drawMinimap() {
     gm.strokeRect(X0 - 3, Y0 - 3, W0 + 6, H0 + 6);
 
     if (CAVE) { CAVE.bandits.forEach(a => { gm.fillStyle = '#ff5a3a'; gm.fillRect(X0 + a.x * S - 1, Y0 + a.y * S - 1, S + 2, S + 2); }); CAVE.chests.forEach(ch => { if (ch.opened) return; gm.fillStyle = '#ffd34d'; gm.fillRect(X0 + ch.x * S, Y0 + ch.y * S, S, S); }); gm.fillStyle = '#fff'; gm.fillRect(X0 + me.x * S - 1, Y0 + me.y * S - 1, S + 2, S + 2); gm.strokeStyle = 'rgba(255,255,255,.55)'; gm.lineWidth = 1; gm.strokeRect(X0 + cx * S, Y0 + cy * S, VW * S, VH * S); return; }
-    CITIES.forEach(c => { if (!seen.has(c.x + ',' + c.y)) return; gm.fillStyle = FC[c.owner] || '#fff'; gm.fillRect(X0 + c.x * S - 1, Y0 + c.y * S - 1, S + 2, S + 2); });
+    CITIES.forEach(c => { if (!seen.has(c.x + ',' + c.y)) return; gm.fillStyle = FC[c.owner] || '#fff'; gm.fillRect(X0 + c.x * S - 1, Y0 + c.y * S - 1, 2 * S + 2, 2 * S + 2); });
     if (!CAVE) CAVES.forEach(cv => { if (!seen.has(cv.a[0] + ',' + cv.a[1])) return; gm.fillStyle = '#b06fd8'; gm.fillRect(X0 + cv.a[0] * S - 1, Y0 + cv.a[1] * S - 1, S + 2, S + 2); if (cv.through && seen.has(cv.b[0] + ',' + cv.b[1])) gm.fillRect(X0 + cv.b[0] * S - 1, Y0 + cv.b[1] * S - 1, S + 2, S + 2); });
     heroes.forEach(h => { if (!seen.has(h.x + ',' + h.y)) return; gm.fillStyle = '#ffd34d'; gm.fillRect(X0 + h.x * S, Y0 + h.y * S, S, S); });
     armies.forEach(a => { if (a.f === 'Z' || Math.hypot(a.x - me.x, a.y - me.y) <= VR + .5 || a.raid) { gm.fillStyle = a.raid ? '#ff2222' : a.elite ? '#ffd34d' : '#ff5a3a'; const _sz = S + ((a.raid || a.f === 'Z') ? 1 : 0); gm.fillRect(X0 + a.x * S, Y0 + a.y * S, _sz, _sz); } });/*v18: quan Z farm luon hien cham do tren minimap de tim cho farm*/
@@ -1970,6 +1985,39 @@ function _walkPathTo(x,y){const path=[];let px=x,py=y,g=0;while(!(px===me.x&&py=
 function walkTo(x,y,c,after){const path=_walkPathTo(x,y);if(!path||!path.length){me.x=x;me.y=y;me.left-=c;calc();info();if(after)after();return}me.left-=c;_walk={path:path,start:[me.x,me.y],t0:performance.now(),done:0};_walkAfter=after||null}
 function _walkTick(now){if(!_walk){_rx=me.x;_ry=me.y;_walkBob=0;_walkLean=0;return}const el=now-_walk.t0,pos=el/_WALK_MS,n=_walk.path.length,idx=Math.floor(pos);while(_walk.done<idx&&_walk.done<n){const cl=_walk.path[_walk.done];me.x=cl[0];me.y=cl[1];_walk.done++;calc();info();sfx('step')}if(pos>=n){const last=_walk.path[n-1];me.x=last[0];me.y=last[1];_rx=me.x;_ry=me.y;_walkBob=0;_walkLean=0;_walk=null;calc();info();const af=_walkAfter;_walkAfter=null;if(af)setTimeout(af,0);return}const fr=pos-idx,from=idx===0?_walk.start:_walk.path[idx-1],to=_walk.path[idx];_rx=from[0]+(to[0]-from[0])*fr;_ry=from[1]+(to[1]-from[1])*fr;_walkBob=-Math.abs(Math.sin(fr*Math.PI*2))*2.5;_walkLean=to[0]-from[0]!==0?(to[0]-from[0])*.07:0}
 function drawMap(){_walkTick(performance.now());cam();gm.save();gm.translate(_camOX,_camOY);_LB=[];const S=48,now=performance.now(),f=(c,a,b,w,h)=>{gm.fillStyle=c;gm.fillRect(a,b,w,h)},tri=(c,a,b,d,e,h,i)=>{gm.fillStyle=c;gm.beginPath();gm.moveTo(a,b);gm.lineTo(d,e);gm.lineTo(h,i);gm.fill()};
+ /* v50: vẽ thành 2x2 — nền đá + tường viền + công trình riêng từng ô (dùng sprite B18/B21/B22/B23/B24/GT có sẵn) */
+ const _cityArt=(c,ox,oy,X,Y,fc,gi)=>{
+  f('#8a806e',X,Y,S,S);
+  if(oy===0)f('#5c5449',X,Y,S,4);
+  if(oy===1)f('#5c5449',X,Y+S-4,S,4);
+  if(ox===0)f('#5c5449',X,Y,4,S);
+  if(ox===1)f('#5c5449',X+S-4,Y,4,S);
+  const ci=CITIES.indexOf(c),hv=hsh(ci*7+3,ox*5+oy*11);
+  if(c.theme==='pass'){
+   if(ox===0&&oy===0){f('#5a554c',X+2,Y+16,14,28);f('#756e62',X+2,Y+14,20,8);f('#3b2316',X+16,Y+22,16,22);f('#a33829',X+18,Y+24,12,20);f('#d9b24c',X+23,Y+24,2,20);f(fc,X+24,Y+3,12,7)}
+   else if(ox===1&&oy===0){f('#5a554c',X+32,Y+16,14,28);f('#756e62',X+26,Y+14,20,8);f(fc,X+12,Y+3,12,7)}
+   else if(ox===0&&oy===1){f('#5a554c',X+2,Y+4,14,28);f('#5a554c',X+32,Y+4,14,28);f('#756e62',X+2,Y+2,44,8)}
+   else{f('#5a554c',X+32,Y+4,14,28);f('#3b2316',X+16,Y+8,16,22);f('#a33829',X+18,Y+10,12,20);f('#d9b24c',X+23,Y+10,2,20)}
+   return}
+  const main=c.theme==='imperial'?'B18':c.theme==='water'?'B21':c.theme==='mountain'?'B23':(hv>.5?'B22':'B24');
+  const wing=c.theme==='imperial'?'B21':c.theme==='water'?'B22':c.theme==='mountain'?'B24':(hv>.5?'B24':'B22');
+  if(ox===0&&oy===0){
+   const im=gi(main);
+   if(im)gm.drawImage(im,X+2,Y+2,44,44);else{f('#6b6355',X+4,Y+24,40,20);f('#a83b2a',X+11,Y+14,26,10)}
+   f(fc,X+22,Y+1,2,10);f(fc,X+24,Y+1,12,7);
+   if(c.theme==='imperial')f('#d9b24c',X+14,Y+13,20,2);
+  }else if(ox===1&&oy===0){
+   const im=gi(wing);
+   if(im)gm.drawImage(im,X+4,Y+6,40,40);else f('#8a806e',X+8,Y+20,32,20);
+  }else if(ox===0&&oy===1){
+   const im=gi(hv>.66?'B24':'B22');
+   if(im)gm.drawImage(im,X+6,Y+8,36,36);else f('#6f874f',X+10,Y+14,3,5);
+  }else{
+   const g=gi('GT');
+   if(g)gm.drawImage(g,X+2,Y+2,44,44);else{f('#3b2316',X+19,Y+8,10,30);f('#a33829',X+21,Y+10,6,26)}
+   f(fc,X+22,Y+1,2,6);
+  }
+ };
  for(let j=0;j<=VH;j++)for(let i=0;i<=VW;i++){const x=i+cx,y=j+cy;if(!MAP[y]||MAP[y][x]===undefined)continue;const t=MAP[y][x],X=i*S,Y=j*S;
   // v9: ô thế giới = tile địa hình thật (Land title_*); trong thành giữ màu phẳng cũ; tile lỗi -> fallback màu cũ
   let _tl=null;const _gi=k=>{const im=TILE_B64[k]?_im(TILE_B64[k]):null;return im&&im.complete&&im.naturalWidth>0?im:null};if(!CITY&&!CAVE){if(t==='T'){const b=_gi('T29');if(b){_wTile(b,x,y,X,Y,2);const c=_gi('T');if(c){const v=hsh(x,y),kk=((v*8)|0);gm.save();gm.translate(X+24,Y+24);gm.rotate((kk%4)*Math.PI/2);if(kk>=4)gm.scale(-1,1);gm.drawImage(c,8,10,32,32,-25,-25,50,50);gm.restore()}_tl=1}else f((x+y)%2?'#6f874f':'#778f56',X,Y,S,S)}else if(t==='^'){const im=_gi(hsh(x*3+1,y*5+2)>.5?'^2':'^');if(im){_wTile(im,x,y,X,Y,2);_tl=1}else f('#6f874f',X,Y,S,S)}else if(t==='~'){const im=_gi(hsh(x*7+3,y*11+1)>.5?'~2':'~');if(im){_wTile(im,x,y,X,Y,2);_tl=1}else f('#2d6b8c',X,Y,S,S)}else if(t==='='){const g0=_gi('.');if(g0)_wTile(g0,x,y,X,Y,2);else f('#778f56',X,Y,S,S);_wRoadStone(_gi('RD'),x,y,X,Y);_tl=1}else{const im=_gi('.');if(im){_wTile(im,x,y,X,Y,2);_tl=1}else f((x+y)%2?'#6f874f':'#778f56',X,Y,S,S)}}else if(CITY||CAVE){if(CITY)f((x+y)%2?'#6f874f':'#778f56',X,Y,S,S);
@@ -2027,22 +2075,14 @@ function drawMap(){_walkTick(performance.now());cam();gm.save();gm.translate(_ca
   if(t==='T'&&!_tl){f('#4a3520',X+21,Y+36,6,9);tri('#2c5228',X+6,Y+38,X+24,Y+12,X+42,Y+38);tri('#3b6b34',X+10,Y+29,X+24,Y+6,X+38,Y+29);f('#528547',X+20,Y+14,5,5)}
   if(t==='+'&&!(CITY&&_tl)){f('#99907d',X,Y,S,S);f('#6b241c',X+6,Y+4,36,40);f('#a33829',X+10,Y+8,28,34);f('#d9b24c',X+21,Y+8,6,34);f('#d9b24c',X+14,Y+22,4,4);f('#d9b24c',X+30,Y+22,4,4)}
   if(t==='#'&&!(CITY&&_tl)&&!CAVE){f('#5c5449',X,Y,S,S);f('#786f60',X,Y,S,10);f('#3f3930',X,Y+10,S,3);f('#453e34',X+8,Y+22,16,3);f('#453e34',X+28,Y+34,16,3);f('#8c382b',X,Y,S,5)}
-  if(t==='G'){const c=cityAt(x,y),fc=c?FC[c.owner]:'#888';
-   f('#5a554c',X+2,Y+16,14,28);f('#5a554c',X+32,Y+16,14,28);f('#756e62',X+2,Y+14,44,8);
-   f('#3b2316',X+16,Y+22,16,22);f('#a33829',X+18,Y+24,12,20);f('#d9b24c',X+23,Y+24,2,20);
-   f('#5c4628',X+22,Y+3,2,12);f(fc,X+24,Y+3,12,7)}
-  if(t==='C'){const c=cityAt(x,y),fc=c?FC[c.owner]:'#888';
-   f('#6b6355',X+4,Y+24,40,20);f('#8a806e',X+4,Y+22,40,4);
-   for(let b=0;b<4;b++)f('#8a806e',X+6+b*10,Y+18,6,5);
-   f('#3b2316',X+19,Y+30,10,14);f('#d9b24c',X+23,Y+34,2,4);
-   f('#a83b2a',X+11,Y+14,26,10);
-   tri(fc,X+4,Y+15,X+24,Y+3,X+44,Y+15);f('#d9b24c',X+14,Y+13,20,2);f(fc,X+23,Y+1,2,4)}
+  if(t==='G'){const c=cityAt(x,y);if(c)_cityArt(c,x-c.x,y-c.y,X,Y,FC[c.owner]||'#888',_gi)}
+  if(t==='C'){const c=cityAt(x,y);if(c)_cityArt(c,x-c.x,y-c.y,X,Y,FC[c.owner]||'#888',_gi)}
   
   if(!CITY&&!CAVE&&!seen.has(x+','+y))f('rgba(12,14,10,1)',X,Y,S,S)}
  if(!CITY&&!CAVE){const _mx=(_rx-cx)*S+24,_my=(_ry-cy)*S+24,_fg=gm.createRadialGradient(_mx,_my,VR*S*.55,_mx,_my,(VR+2.5)*S);_fg.addColorStop(0,'rgba(12,14,10,0)');_fg.addColorStop(.72,'rgba(12,14,10,0)');_fg.addColorStop(1,'rgba(12,14,10,.55)');gm.fillStyle=_fg;gm.fillRect(0,0,960,480)}
  /* v22: highlight di chuyển vẽ SAU sương mù (không bị phủ mờ) — vàng đậm + viền 2px + nhịp nhẹ */
 {const _pa=.42+.08*Math.sin(now/300);gm.fillStyle='rgba(255,214,64,'+_pa.toFixed(2)+')';gm.strokeStyle='rgba(255,200,40,.95)';gm.lineWidth=2;for(let j=0;j<=VH;j++)for(let i=0;i<=VW;i++){const x=i+cx,y=j+cy;if(reach[x+','+y]>0){const X=i*S,Y=j*S;gm.fillRect(X,Y,S,S);gm.strokeRect(X+1,Y+1,S-2,S-2)}}}
- if(!CITY&&!CAVE)CITIES.forEach(c=>{if(!seen.has(c.x+','+c.y))return;_lb((c.x-cx)*S+24,(c.y-cy)*S+58,c.name,'bold 13px Georgia,serif','#f3e9cc',Math.hypot(c.x-me.x,c.y-me.y))});
+ if(!CITY&&!CAVE)CITIES.forEach(c=>{if(!seen.has(c.x+','+c.y))return;_lb((c.x+1-cx)*S,(c.y+2-cy)*S+10,c.name,'bold 13px Georgia,serif','#f3e9cc',Math.hypot(c.x-me.x,c.y-me.y))});
  if(!CITY&&!CAVE)CAVES.forEach(cv=>{if(!seen.has(cv.a[0]+','+cv.a[1]))return;_lb((cv.a[0]-cx)*S+24,(cv.a[1]-cy)*S+58,'🕳️ '+cv.name,'bold 12px Georgia,serif','#d8c8ff',Math.hypot(cv.a[0]-me.x,cv.a[1]-me.y));if(cv.through&&seen.has(cv.b[0]+','+cv.b[1]))_lb((cv.b[0]-cx)*S+24,(cv.b[1]-cy)*S+58,'🕳️ '+cv.name,'bold 12px Georgia,serif','#d8c8ff',Math.hypot(cv.b[0]-me.x,cv.b[1]-me.y))});
  const tok=(a,c,mine)=>{const _ti=b=>{const im=b?_im(b):null;return im&&im.complete&&im.naturalWidth>0?im:null};let im=null;
   const _ns=a.t?(NPC_SPR_B64[a.t]||null):null;if(_ns){im=_ti(_ns.stand)}
